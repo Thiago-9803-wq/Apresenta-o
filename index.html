@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIGGE · Protótipo de demonstração</title>
+<meta name="claude:search" content="Protótipo interativo do SIGGE, sistema de gestão de estoque para distribuição de medicamentos com três galpões. Mostra as visões do conferente, do coordenador e do gestor comercial, com simulações de capacidade, FEFO, quarentena e risco de vencimento. Dados fictícios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0F2741;--bg:#EEF2F6;--card:#FFFFFF;--tx:#0F2741;--mut:#4A5F78;--line:#D3DCE6;--ok:#0E7C57;--warn:#9A6200;--bad:#B42828;--okbg:#E2F4EC;--warnbg:#FCF1D8;--badbg:#FBE4E4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#D6E4F4;--bg:#0B1828;--card:#132439;--tx:#E4EDF7;--mut:#9DB2C8;--line:#253D58;--ok:#4CC99A;--warn:#EDB04A;--bad:#F27A7A;--okbg:#103327;--warnbg:#3B2C0E;--badbg:#3E1818;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#D6E4F4;--bg:#0B1828;--card:#132439;--tx:#E4EDF7;--mut:#9DB2C8;--line:#253D58;--ok:#4CC99A;--warn:#EDB04A;--bad:#F27A7A;--okbg:#103327;--warnbg:#3B2C0E;--badbg:#3E1818;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--tx)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{margin-right:auto;display:grid;line-height:1.3}
+.brand b{font-size:20px;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--tx);padding:8px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx)}
+.sim{position:relative}
+.sim summary{list-style:none;display:inline-block}
+.sim summary::-webkit-details-marker{display:none}
+.simlist{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:grid;gap:2px;min-width:300px;max-height:70vh;overflow:auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.simlist button{font:inherit;font-size:14px;text-align:left;border:0;background:none;color:var(--tx);padding:9px 10px;border-radius:6px;cursor:pointer}
+.simlist button:hover{background:var(--bg)}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:17px;margin:2px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:2px}
+.kpi b{font-size:24px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.mut{color:var(--mut)}
+.small{font-size:13px;margin:4px 0}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.bar{position:relative;height:10px;background:var(--line);border-radius:6px;margin:10px 0 8px}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--ink)}
+.bar i.ok{background:var(--ok)}.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+.bar em{position:absolute;top:-4px;height:18px;width:2px;background:var(--bad)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--tx);white-space:nowrap}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--badbg);color:var(--bad)}
+.alert{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:8px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.alert.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.alert.bad{border-left-color:var(--bad);background:var(--badbg)}
+.alert p{margin:4px 0}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{border-top:1px solid var(--line);padding-top:10px}
+.item:first-child{border-top:0;padding-top:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.alert .acts{margin-top:6px}
+.calc{display:flex;flex-wrap:wrap;gap:6px 16px;background:var(--bg);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.btn{font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:7px;border:1px solid var(--ink);background:var(--ink);color:var(--card);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.big{padding:14px 16px;font-size:15px;width:100%;text-align:left}
+.btn.warnb{background:var(--warn);border-color:var(--warn);color:#fff}
+:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-weight:600;color:var(--mut);font-size:13px}
+.tbl .acts{margin:0}
+.device{max-width:440px;margin:0 auto;display:grid;gap:12px;width:100%}
+.dev-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.okbox{background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;font-weight:600;margin:8px 0}
+.alarm{background:var(--badbg);border:2px solid var(--bad);color:var(--bad);border-radius:10px;padding:12px;margin-top:10px;animation:f .6s 2}
+.alarm b{letter-spacing:.04em}
+.alarm p{margin:4px 0 0;color:var(--tx)}
+@keyframes f{50%{opacity:.6}}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20;width:min(340px,calc(100vw - 32px))}
+.toast{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:8px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.14);font-size:14px}
+.toast b{display:block}
+.toast p{margin:2px 0 0;color:var(--mut)}
+.toast.ok{border-left-color:var(--ok)}.toast.warn{border-left-color:var(--warn)}.toast.bad{border-left-color:var(--bad)}
+.search label{display:block;margin-bottom:2px}
+.search input{width:100%;font:inherit;font-size:15px;padding:10px 12px;margin:8px 0 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx)}
+.sres{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+.loc{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form #tp{grid-column:1/-1}
+.form select,.form input{font:inherit;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
+.cap{font-size:13px;color:var(--mut);margin:-4px 0 12px}
+.excl{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--badbg);color:var(--bad);white-space:nowrap}
+.vx{border-left:4px solid var(--bad)}
+.tourbar{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:grid;gap:8px}
+.tsteps{display:flex;flex-wrap:wrap;gap:8px}
+.tsteps button{font:inherit;font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--tx);cursor:pointer}
+.tsteps button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tourbar p{margin:0}
+.fbanner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;margin:12px 20px 0;font-size:14px}
+.hl{animation:glow 2.4s ease-out 1}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(214,160,40,0)}30%{box-shadow:0 0 0 3px var(--warn),0 0 28px rgba(214,160,40,.45)}100%{box-shadow:0 0 0 2px var(--warn),0 0 18px rgba(214,160,40,.25)}}
+.flow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.fnode{display:grid;gap:2px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-width:210px}
+.fcol{display:grid;gap:8px}
+.farrow{color:var(--mut);font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 10px;align-items:center}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:6px;background:var(--ok)}
+.legend i.mk{width:2px;height:14px;background:var(--bad);border-radius:0}
+.gl{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tlstep{display:grid;gap:6px;text-align:left;font:inherit;font-size:13px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);cursor:pointer}
+.tlstep em{font-style:normal;display:block;color:var(--mut);font-size:12px}
+.simlist small{display:block;font-size:12px;color:var(--mut)}
+.presentation-shell{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+.presentation-hero{position:relative;overflow:hidden;padding:26px 28px}
+.presentation-hero:after{content:"";position:absolute;width:260px;height:260px;right:-100px;top:-150px;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.presentation-hero h1{font-size:28px;line-height:1.15;margin:0 0 8px;color:var(--ink)}
+.presentation-hero p{max-width:760px;margin:0;color:var(--mut)}
+.exec-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.exec-kpis .kpi{min-height:112px;align-content:center}
+.exec-kpis .kpi b{font-size:30px}
+.exec-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:16px}
+.scenario-card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--card)}
+.scenario-card.featured{border-left:5px solid var(--warn);background:linear-gradient(135deg,var(--card),var(--warnbg))}
+.scenario-card h2,.scenario-card h3{margin:0 0 6px}
+.scenario-card p{margin:4px 0}
+.scenario-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.scenario-option{min-height:92px;text-align:left;display:grid;align-content:start;gap:5px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.scenario-option b{font-size:14px}
+.scenario-option span{color:var(--mut);font-size:13px}
+.scenario-option.primary{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.scenario-option.primary span{color:var(--card)}
+.presentation-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;bottom:12px;z-index:4;padding:10px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);backdrop-filter:blur(8px)}
+.presentation-progress{display:flex;gap:6px}
+.presentation-progress i{width:32px;height:4px;border-radius:99px;background:var(--line)}
+.presentation-progress i.on{background:var(--ink)}
+.impact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.impact{padding:12px;border-radius:8px;background:var(--bg)}
+.impact b{display:block;font-size:20px;margin-bottom:2px}
+.before-after{display:grid;grid-template-columns:1fr 44px 1fr;align-items:center;text-align:center}
+.before-after>span{color:var(--mut);font-size:24px}
+.before-after div{padding:12px;border-radius:8px;background:var(--bg)}
+.before-after b{display:block;font-size:22px}
+.presentation-mode .top .seg,
+.presentation-mode #unit,
+.presentation-mode .top>[data-act="reset"],
+.presentation-mode .top .sim{display:none}
+@media (max-width:720px){
+  .top{position:relative;padding:10px 12px;gap:8px 10px}
+  .brand{width:calc(100% - 1px)}
+  .brand b{font-size:19px}
+  .brand .small{margin:0}
+  .seg{width:100%;overflow-x:auto;flex-wrap:nowrap;border-radius:8px;scrollbar-width:none}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:0 0 auto;min-height:44px;padding:8px 10px;white-space:nowrap}
+  #unit{flex:1 1 calc(100% - 150px);min-width:150px;min-height:44px}
+  .top>[data-act="reset"]{min-height:44px}
+  .sim{flex:1 1 auto}
+  .sim summary{min-height:44px;display:flex;align-items:center;justify-content:center;width:100%;white-space:nowrap}
+  .simlist{position:fixed;left:12px;right:12px;top:82px;min-width:0;width:auto;max-height:calc(100dvh - 94px)}
+  main{padding:12px;gap:12px}
+  .card{padding:14px;border-radius:9px}
+  .cols{grid-template-columns:1fr;gap:12px}
+  .grid3{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{min-width:0;padding:10px 11px}
+  .kpi b{font-size:20px;overflow-wrap:anywhere}
+  .row{gap:8px}
+  .acts{gap:6px}
+  .btn{min-height:44px}
+  .btn.big{padding:12px 14px}
+  .calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+  .calc>*{min-width:0}
+  .scroll{margin-inline:-2px;padding-inline:2px}
+  .tbl{min-width:640px}
+  .tbl th,.tbl td{padding:8px 7px}
+  .tbl .btn{min-height:40px;padding:7px 9px}
+  .tourbar{padding:10px 12px}
+  .tourbar .row{align-items:flex-start}
+  .tourbar .row>b{text-align:center;align-self:center}
+  .tsteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tsteps button{min-height:44px;text-align:left}
+  .fbanner{margin:12px 12px 0}
+  .device{max-width:none}
+  .form{grid-template-columns:1fr}
+  .form #tp{grid-column:auto}
+  .form select,.form input{min-height:44px}
+  .search input{min-height:44px}
+  .fnode{width:100%;min-width:0}
+  .flow{align-items:stretch}
+  .fcol{width:100%}
+  .tl{grid-template-columns:1fr}
+  .tlstep{min-height:64px}
+  #toasts{left:12px;right:12px;bottom:12px;width:auto}
+  .toast{max-height:40vh;overflow:auto}
+  h2{line-height:1.35}
+  h3{line-height:1.35}
+  .alert{padding:10px 12px}
+  .alarm{overflow-wrap:anywhere}
+  .presentation-shell{gap:12px}
+  .presentation-hero{padding:20px 18px}
+  .presentation-hero h1{font-size:23px}
+  .exec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .exec-kpis .kpi{min-height:96px}
+  .exec-kpis .kpi b{font-size:24px}
+  .exec-grid{grid-template-columns:1fr}
+  .scenario-options{grid-template-columns:1fr}
+  .scenario-option{min-height:72px}
+  .impact-grid{grid-template-columns:1fr}
+  .before-after{grid-template-columns:1fr}
+  .before-after>span{height:24px;line-height:24px}
+  .presentation-controls{left:12px;right:12px}
+  .presentation-progress i{width:18px}
+}
+
+@media (max-width:420px){
+  .kpis{grid-template-columns:1fr}
+  .kpi b{font-size:22px}
+  #unit{flex-basis:100%;width:100%}
+  .top>[data-act="reset"]{flex:1 1 calc(50% - 5px)}
+  .sim{flex:1 1 calc(50% - 5px)}
+  .tsteps{grid-template-columns:1fr}
+  .tourbar .row{flex-wrap:wrap}
+  .tourbar .row>b{order:-1;width:100%;margin-bottom:4px}
+  .tourbar .row .btn{flex:1}
+  .calc{grid-template-columns:1fr}
+  .loc{align-items:flex-start}
+  .loc>span:first-child{min-width:92px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>SIGGE</b><span class="mut small">Gestão de estoque · dados fictícios</span></div>
+  <nav class="seg" id="profiles" aria-label="Perfil de usuário"></nav>
+  <select id="unit" aria-label="Unidade">
+    <option value="all">Todos os Galpões</option>
+    <option value="central">Galpão Central · Estoque Base</option>
+    <option value="f1">Galpão Final 1 · Categoria A</option>
+    <option value="f2">Galpão Final 2 · Categoria B</option>
+  </select>
+  <button class="btn ghost" data-act="reset">↺ Reiniciar dados</button>
+  <button class="btn ghost" id="presentation-toggle" data-act="presentation-toggle">Modo apresentação</button>
+  <details class="sim"><summary class="btn">Simulação rápida</summary>
+    <div class="simlist">
+      <button data-act="sim-cap">Caminhão chegou e não tem espaço<small>Hoje: a equipe improvisa. Com o SIGGE, o coordenador escolhe liberação parcial ou completa.</small></button>
+      <button data-act="sim-trf">Transferência sem espaço no Final 1<small>Hoje: ninguém sabe se cabe. Com o SIGGE, o sistema confere o espaço antes de mover.</small></button>
+      <button data-act="sim-occ">Ocupação acima de 90% no Central<small>Com o SIGGE, a transferência programada é sugerida e aprovada em um clique.</small></button>
+      <button data-act="sim-venc">Lote vencendo em 7 dias<small>Com o SIGGE, o coordenador recebe o alerta antes do prazo.</small></button>
+      <button data-act="sim-cred">Pedido com crédito bloqueado<small>Com o SIGGE, só a exceção fica retida para decisão humana.</small></button>
+      <button data-act="sim-coleta">Pedido liberado (Total ou Parcial) no Coletor<small>Mostra ao coletador o local exato, a quantidade e se a liberação é total ou parcial.</small></button>
+      <button data-act="sim-offline">Operação sem Wi-Fi<small>Com o SIGGE, as bipagens ficam na fila local e sincronizam depois.</small></button>
+    </div>
+  </details>
+</header>
+<div id="tour"></div>
+<main id="app"></main>
+<div id="toasts" aria-live="polite"></div>
+<script>
+const S={profile:'coord',unit:'all',presentation:true,presentationStep:0,offline:false,queue:0,
+wh:{central:{cap:1200,outros:693,pcap:600,erp:'14:02'},f1:{cap:1000,outros:0,pcap:300,erp:'14:02'},f2:{cap:800,outros:370,pcap:320,erp:'14:02'}},
+asn:[{id:'ASN-2026-1190',orig:'Distribuidora Beta Higiene',m3:260,cat:'Não medicamentos',dest:'f2',h:'16:05',st:'previsto'},{id:'ASN-2026-1192',orig:'Lab Gama Biológicos',m3:480,cat:'Medicamentos',dest:'f1',h:'17:10',st:'previsto'}],
+ped:[{id:'PED-4471',cli:'Drogaria Vida Nova',un:'f1',cut:'10:30',rota:'Rota 2',st:'auto'},{id:'PED-4475',cli:'Farmácia Santa Clara',un:'f1',cut:'11:00',rota:'Rota 1',st:'auto'},{id:'PED-4480',cli:'Hospital Regional Sul',un:'central',cut:'11:30',rota:'Rota 3',st:'retido'},{id:'PED-4482',cli:'Rede Bem Estar',un:'f2',cut:'12:00',rota:'Rota 1',st:'auto'}],
+quar:[{id:'LT-88421',p:'Losartana 50mg',m:'Falta de etiqueta',un:'f1',sla:2880},{id:'LT-77310',p:'Insulina Glargina',m:'Avaria de embalagem',un:'central',sla:330},{id:'LT-90155',p:'Omeprazol 20mg',m:'Divergência fiscal',un:'central',sla:1500}],
+q:'',
+prods:[{p:'Dipirona 500mg',A:1800,est:{central:[600,'C-01-04'],f1:[1200,'A-12-03']},B:60,C:210,sz:1},{p:'Amoxicilina 875mg',A:900,est:{f1:[900,'A-14-02']},B:12,C:95,sz:1},{p:'Insulina Glargina',A:120,est:{central:[120,'C-12-07']},B:4,C:35,sz:0},{p:'Losartana 50mg',A:2400,est:{f1:[2400,'A-07-06']},B:30,C:120,sz:0},{p:'Omeprazol 20mg',A:3000,est:{central:[2000,'C-22-03'],f1:[1000,'A-05-01']},B:25,C:140,sz:0},{p:'Cetirizina 10mg',A:500,est:{central:[150,'C-18-02'],f1:[350,'A-09-04']},B:8,C:180,sz:0},{p:'Protetor Solar FPS 50',A:1500,est:{f2:[1500,'B-03-05']},B:20,C:300,sz:0}],
+col:[
+  {id:'COL-0931',prod:'Dipirona 500mg',qty:30,pedQty:30,tipo:'total',ped:'PED-4471',un:'f1',st:'pendente'},
+  {id:'COL-0932',prod:'Losartana 50mg',qty:24,pedQty:24,tipo:'total',ped:'PED-4475',un:'f1',st:'pendente'},
+  {id:'COL-0933',prod:'Amoxicilina 875mg',qty:18,pedQty:18,tipo:'total',ped:'PED-4471',un:'f1',st:'pendente'},
+  {id:'COL-0934',prod:'Protetor Solar FPS 50',qty:12,pedQty:12,tipo:'total',ped:'PED-4482',un:'f2',st:'pendente'}
+],
+colMsgs:[
+  {id:'MSG-01',ped:'PED-4471',prod:'Dipirona 500mg',un:'f1',end:'A-12-03',tipo:'total',qty:30,pedQty:30,t:'13:55',novo:false}
+],
+tour:0,paused:false,sugEd:{},fefo:{ok:false,err:null},trf:[],fin:[],
+lotes:[{id:'LT-60112',prod:'Dipirona 500mg',un:'f1',qty:120,dias:-3},{id:'LT-61405',prod:'Amoxicilina 875mg',un:'f1',qty:60,dias:12},{id:'LT-62208',prod:'Cetirizina 10mg',un:'central',qty:40,dias:-18},{id:'LT-63017',prod:'Omeprazol 20mg',un:'central',qty:300,dias:25}],
+hist:[{t:'13:41',m:'Dipirona 500mg guardada em A-12-03 · Operador 04'},{t:'13:12',m:'Lote de Amoxicilina devolvido ao endereço B-07-02 · Operador 02'},{t:'12:58',m:'Onda 1 liberada · 38 pedidos'}]};
+
+const S0=JSON.parse(JSON.stringify(S));
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const pct=w=>Math.round(w.used/w.cap*100);
+const free=k=>S.wh[k].cap-S.wh[k].used;
+const now=()=>new Date().toTimeString().slice(0,5);
+const cls=p=>p>=90?'bad':p>=75?'warn':'ok';
+const unitOK=u=>S.unit==='all'||S.unit===u;
+const WN={central:'Galpão Central',f1:'Galpão Final 1',f2:'Galpão Final 2'};
+const SUB={central:'Estoque base',f1:'Categoria A · Medicamentos',f2:'Categoria B · Não medicamentos'};
+const PROF=[['op','Conferente / Operador'],['col','Coletor'],['coord','Coordenador / Gestor'],['com','Gestor Comercial / Comprador'],['fin','Financeiro']];
+const SLA=m=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}min`;
+const kpi=(l,v,c)=>`<div class="kpi"><span class="mut small">${l}</span><b class="${c}">${v}</b></div>`;
+function T(t,m,c='ok'){const d=document.createElement('div');d.className='toast '+c;d.innerHTML=`<b>${t}</b><p>${m}</p>`;$('#toasts').append(d);setTimeout(()=>d.remove(),5000)}
+function log(m){S.hist.unshift({t:now(),m:(S.offline?'[fila local] ':'')+m});S.hist=S.hist.slice(0,6);if(S.offline)S.queue++}
+const M3=0.1,ENDR={f1:'A-20-01',f2:'B-10-01'};
+function execTrf(t){const p=S.prods.find(z=>z.p===t.prod),vol=t.q*M3,fr=free(t.to);
+  if(vol>fr){t.st='sem espaço';T('Sem espaço em '+WN[t.to],`Livres: ${fmt(fr)} m³. A transferência precisa de ${fmt(vol)} m³. O pedido fica em espera.`,'bad');return false}
+  p.est.central[0]-=t.q;
+  if(p.est[t.to])p.est[t.to][0]+=t.q;else p.est[t.to]=[t.q,ENDR[t.to]];
+  t.st='transferido';log(`${fmt(t.q)} un de ${t.prod} transferidas do Central para ${WN[t.to]}`);
+  T('Transferência automática',`${fmt(t.q)} un de ${t.prod} saíram do Central para ${WN[t.to]}. Espaço usado: ${fmt(vol)} m³.`);return true}
+
+/* ---------- Coordenador ---------- */
+function whCard(k){const w=S.wh[k],p=pct(w);return `<div class="card"><div class="row"><div><b>${WN[k]}</b><p class="mut small">${SUB[k]}</p></div><span class="tag ${cls(p)}">${p}%</span></div><div class="bar"><i class="${cls(p)}" style="width:${Math.min(p,100)}%"></i></div><p class="small">Volume: ${fmt(w.used)} / ${fmt(w.cap)} m³</p><p class="small">Peso: ${fmt(w.used*.42)} / ${fmt(w.pcap)} t</p><p class="mut small">ERP da empresa: sincronizado às ${w.erp}</p></div>`}
+
+function asnItem(a){
+  const over=a.st==='aguardando',fr=free(a.dest);
+  const st=over?'👤 Aguardando coordenador':{previsto:'A caminho',chegou:'Chegou · não coube',recebido:'⚡ Automático SIGGE',parcial:'👤 Parcial · '+a.m3+' m³ pendentes',completa:'👤 Liberada pelo coordenador','cross-docking':'Cross-docking'}[a.st];
+  const tag=over?'bad':['previsto','recebido','completa'].includes(a.st)?'ok':'warn';
+  let h=`<li class="item"><div class="row"><div><b>${a.id}</b> · ${a.orig}<p class="mut small">${fmt(a.m3)} m³ · ${a.cat} · ${WN[a.dest]} · chegada ${a.h}</p></div><span class="tag ${tag}">${st}</span></div>`;
+  if(over){const mn=S.prods.filter(p=>p.est[a.dest]).sort((x,y)=>x.est[a.dest][0]-y.est[a.dest][0])[0],rup=`${mn.p} (${fmt(mn.est[a.dest][0])} un.)`;
+    h+=`<div class="alert bad"><div><p class="small">Faltam <b>${fmt(a.m3-fr)} m³</b>: ${WN[a.dest]} tem ${fmt(fr)} m³ livres. Menor estoque no destino: ${rup}.</p><div class="acts"><button class="btn" data-act="asn-parc" data-id="${a.id}">Liberação parcial (${fmt(fr)} m³ agora)</button><button class="btn ghost" data-act="asn-comp" data-id="${a.id}">Liberação completa (excedente de ${fmt(a.m3-fr)} m³ vai ao Central)</button><button class="btn ghost" data-act="asn-cd" data-id="${a.id}">Ativar cross-docking inteligente</button></div></div></div>`}
+  else if(a.st==='chegou')h+='<p class="small mut">Aguardando o conferente avisar o coordenador.</p>';
+  return h+'</li>';
+}
+
+function pedido(p){const r=p.st==='retido';
+  const msg=r?'Limite de crédito excedido. Decisão do coordenador:':p.st==='manual'?'Liberado pelo coordenador. Exceção registrada.':'Crédito aprovado. Liberado automaticamente.';
+  return `<li class="item"><div class="row"><div><b>${p.id}</b> · ${p.cli}<p class="mut small">${WN[p.un]} · ${p.rota} · corte ${p.cut} · Onda ${p.cut<'11:30'?1:2}</p></div><span class="tag ${r?'bad':p.st==='manual'?'warn':'ok'}">${r?'👤 Ação do Coordenador':p.st==='manual'?'👤 Liberado pelo coordenador':'⚡ Automático SIGGE'}</span></div><p class="small ${r?'bad':'mut'}">${msg}</p>${r?`<div class="acts"><button class="btn" data-act="ped-lib" data-id="${p.id}">Liberar mesmo assim</button><button class="btn ghost" data-act="ped-keep" data-id="${p.id}">Manter retido</button></div>`:''}</li>`}
+
+function quarRow(q){const c=q.sla<360?'bad':q.sla<1440?'warn':'ok';
+  return `<tr><td>${q.id}</td><td>${q.p}</td><td>${q.m}</td><td><span class="tag ${c}" data-sla="${q.id}">${SLA(q.sla)}</span>${q.sla<360?' <span class="tag bad">Escalonado à gerência</span>':''}</td><td><div class="acts"><button class="btn" data-act="q-lib" data-id="${q.id}">Liberar lote</button><button class="btn ghost" data-act="q-dev" data-id="${q.id}">Devolver ao fornecedor</button><button class="btn ghost" data-act="q-desc" data-id="${q.id}">Descartar</button></div></td></tr>`}
+
+function coordView(){
+  const W=Object.values(S.wh),occ=Math.round(W.reduce((a,w)=>a+w.used,0)/W.reduce((a,w)=>a+w.cap,0)*100);
+  const over=S.asn.filter(a=>a.st==='aguardando').length;
+  const auto=S.ped.filter(p=>p.st==='auto').length;
+  const asn=S.asn.filter(a=>unitOK(a.dest)),ped=S.ped.filter(p=>unitOK(p.un)),q=S.quar.filter(z=>unitOK(z.un));
+  const tr=pct(S.wh.central)>=90&&unitOK('central')?trPanel():'';
+  return `
+  ${searchBox()}
+  ${baseHTML()}
+  <div class="kpis">${kpi('Ocupação dos galpões',occ+'%',cls(occ))}${kpi('Pedidos liberados sem intervenção',Math.round(auto/S.ped.length*100)+'%','ok')}${kpi('Lotes em quarentena',S.quar.length,S.quar.some(z=>z.sla<360)?'bad':'warn')}${kpi('Cargas acima da capacidade',over,over?'bad':'ok')}</div>
+  ${tr}
+  <section><h2>Galpões</h2><p class="cap">O Central abastece os dois galpões finais.</p><div class="grid3">${['central','f1','f2'].filter(unitOK).map(whCard).join('')}</div></section>
+  <div class="cols" style="margin-top:16px">
+    <section class="card" id="s-asn"><h2>Cargas previstas</h2><p class="cap">ASN: aviso antecipado da carga, antes do caminhão chegar à doca.</p><ul class="list">${asn.map(asnItem).join('')||'<li class="mut">Nenhuma carga prevista.</li>'}</ul></section>
+    <section class="card"><h2>Pedidos do dia</h2><p class="cap">Cut-off: horário de corte. As ondas evitam acúmulo no fim do turno.</p>
+      <div class="calc"><span>Estoque físico <b>${fmt(S.prods[0].A)}</b></span><span>− Quarentena <b>40</b></span><span>− Reservas <b>300</b></span><span>= Saldo líquido <b class="ok">${fmt(S.prods[0].A-340)}</b></span></div>
+      <p class="cap">Saldo líquido = estoque físico − quarentena − reservas. Pedidos com crédito ok saem sozinhos.</p>
+      <ul class="list">${ped.map(pedido).join('')}</ul></section>
+  </div>
+  ${curvaHTML()}
+  ${vencSection()}
+  <section class="card" style="margin-top:16px"><h2>Lotes em quarentena</h2><p class="cap">SLA 48h: prazo para tratar a exceção antes de escalonar à gerência.</p><div class="row"><p class="mut small">Relógio acelerado: 1 segundo = 1 minuto.</p><button class="btn ghost" data-act="clock">${S.paused?'Retomar relógio':'Pausar relógio'}</button></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Lote</th><th>Produto</th><th>Motivo</th><th>SLA restante</th><th>Ações</th></tr></thead><tbody>${q.map(quarRow).join('')||'<tr><td colspan="5" class="mut">Nenhum lote em quarentena neste galpão.</td></tr>'}</tbody></table></div></section>`;
+}
+
+const PRESENTATION=[
+ {title:'A operação em um só olhar',eyebrow:'VISÃO EXECUTIVA'},
+ {title:'Carga com excedente de volume',eyebrow:'CAPACIDADE'},
+ {title:'Lote próximo do vencimento',eyebrow:'PROTEÇÃO DE ESTOQUE'},
+ {title:'Pedido liberado para coleta',eyebrow:'ATENDIMENTO'},
+ {title:'Resultado da operação',eyebrow:'VALOR ENTREGUE'}
+];
+
+function presentationView(){
+  const central=pct(S.wh.central),f1=pct(S.wh.f1),f2=pct(S.wh.f2);
+  const occ=Math.round((central+f1+f2)/3);
+  const critical=S.lotes.filter(l=>l.dias<=30).length;
+  const step=S.presentationStep;
+  let story='';
+  if(step===0){
+    story=`<div class="scenario-card featured">
+      <span class="tag warn">Ponto de atenção</span>
+      <h2 style="margin-top:8px">A operação já está mostrando riscos previsíveis</h2>
+      <p>O sistema transforma dados de estoque, validade e crédito em decisões simples para a equipe.</p>
+      <div class="scenario-options">
+        <button class="scenario-option primary" data-act="presentation-step" data-id="1"><b>Começar pela capacidade</b><span>Ver como uma carga extra é tratada</span></button>
+        <button class="scenario-option" data-act="presentation-step" data-id="2"><b>Ver vencimentos</b><span>Proteger estoque antes da perda</span></button>
+        <button class="scenario-option" data-act="presentation-step" data-id="3"><b>Ver atendimento</b><span>Acompanhar pedido até a coleta</span></button>
+      </div>
+    </div>`;
+  }else if(step===1){
+    story=`<div class="exec-grid">
+      <div class="scenario-card featured">
+        <span class="tag warn">Evento detectado</span>
+        <h2 style="margin-top:8px">Uma carga chegou sem espaço suficiente</h2>
+        <p>O Final 1 está em <b>${f1}%</b>. Uma carga de 480 m³ precisa ser decidida antes da descarga.</p>
+        <div class="before-after" style="margin-top:14px">
+          <div><span class="mut small">Sem o sistema</span><b class="bad">6,5 h</b><span class="small">de espera média</span></div>
+          <span>→</span>
+          <div><span class="mut small">Com o SIGGE</span><b class="ok">1,2 h</b><span class="small">decisão orientada</span></div>
+        </div>
+        <div class="scenario-options" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <button class="scenario-option primary" data-act="presentation-cap"><b>Usar recomendação</b><span>Parcial agora, excedente no Central</span></button>
+          <button class="scenario-option" data-act="presentation-step" data-id="2"><b>Ver próximo risco</b><span>Pular para vencimentos</span></button>
+        </div>
+      </div>
+      <div class="scenario-card"><h3>Decisão sugerida</h3><p class="small">Receber a parte que cabe no Final 1 e encaminhar o excedente ao Central.</p><div class="impact-grid" style="grid-template-columns:1fr;margin-top:12px"><div class="impact"><span class="mut small">Espaço protegido</span><b class="ok">415 m³</b></div><div class="impact"><span class="mut small">Carga finalizada</span><b>Mais rápida</b></div></div></div>
+    </div>`;
+  }else if(step===2){
+    story=`<div class="exec-grid">
+      <div class="scenario-card featured">
+        <span class="tag bad">Risco evitável</span>
+        <h2 style="margin-top:8px">${critical} lotes precisam de atenção em até 30 dias</h2>
+        <p>O sistema identifica o lote, calcula o risco e envia uma promoção ou descarte para aprovação.</p>
+        <div class="impact-grid" style="margin-top:14px"><div class="impact"><span class="mut small">Lote vencido há 3 dias</span><b class="bad">Dipirona</b></div><div class="impact"><span class="mut small">Vence em 12 dias</span><b class="warn">Amoxicilina</b></div><div class="impact"><span class="mut small">Ação recomendada</span><b>Campanha de giro</b></div></div>
+        <div class="scenario-options" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <button class="scenario-option primary" data-act="presentation-venc"><b>Proteger estes lotes</b><span>Registrar alerta e encaminhar decisão</span></button>
+          <button class="scenario-option" data-act="presentation-step" data-id="3"><b>Ver atendimento</b><span>Pedido até a coleta</span></button>
+        </div>
+      </div>
+      <div class="scenario-card"><h3>Impacto preventivo</h3><p class="small">O dono aprova uma ação comercial ou financeira antes que o produto seja perdido.</p><div class="impact" style="margin-top:12px"><span class="mut small">Tempo médio para liberar</span><b class="ok">12 min</b><span class="small mut">antes: 90 min</span></div></div>
+    </div>`;
+  }else if(step===3){
+    story=`<div class="exec-grid">
+      <div class="scenario-card featured">
+        <span class="tag ok">Pedido sem exceção</span>
+        <h2 style="margin-top:8px">O pedido chega ao coletor com instrução completa</h2>
+        <p>Produto, endereço, quantidade e tipo de atendimento são exibidos diretamente no celular da operação.</p>
+        <div class="impact-grid" style="margin-top:14px"><div class="impact"><span class="mut small">Produto</span><b>Losartana</b></div><div class="impact"><span class="mut small">Local</span><b>A-07-06</b></div><div class="impact"><span class="mut small">Atendimento</span><b class="ok">Total</b></div></div>
+        <div class="scenario-options" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <button class="scenario-option primary" data-act="presentation-col"><b>Simular coleta</b><span>Mostrar o pedido no telefone</span></button>
+          <button class="scenario-option" data-act="presentation-step" data-id="4"><b>Ver resultado</b><span>Resumo dos benefícios</span></button>
+        </div>
+      </div>
+      <div class="scenario-card"><h3>Experiência da equipe</h3><p class="small">Menos procura no galpão, menos erro de endereço e confirmação imediata da coleta.</p></div>
+    </div>`;
+  }else{
+    story=`<div class="scenario-card featured">
+      <span class="tag ok">Visão final</span>
+      <h2 style="margin-top:8px">Mais controle para decidir e menos espera para executar</h2>
+      <div class="impact-grid" style="margin-top:14px">
+        <div class="impact"><span class="mut small">Liberação de pedido</span><b class="ok">90 → 12 min</b></div>
+        <div class="impact"><span class="mut small">Espera de carga</span><b class="ok">6,5 → 1,2 h</b></div>
+        <div class="impact"><span class="mut small">Operação acompanhada</span><b>${occ}%</b><span class="small mut">ocupação média</span></div>
+      </div>
+      <div class="scenario-options" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px">
+        <button class="scenario-option primary" data-act="presentation-step" data-id="0"><b>Recomeçar apresentação</b><span>Voltar ao resumo executivo</span></button>
+        <button class="scenario-option" data-act="presentation-toggle"><b>Acessar sistema completo</b><span>Trocar para operação detalhada</span></button>
+      </div>
+    </div>`;
+  }
+  const progress=PRESENTATION.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('');
+  return `<div class="presentation-shell">
+    <section class="card presentation-hero">
+      <span class="tag">${PRESENTATION[step].eyebrow}</span>
+      <h1>${PRESENTATION[step].title}</h1>
+      <p>Um protótipo preparado para demonstrar como o SIGGE ajuda a proteger estoque, reduzir espera e direcionar decisões.</p>
+    </section>
+    ${step===0?`<div class="kpis exec-kpis">${kpi('Capacidade média',occ+'%',cls(occ))}${kpi('Pedidos liberados','75%','ok')}${kpi('Lotes em atenção',critical,critical?'warn':'ok')}${kpi('Risco a decidir',S.fin.length,S.fin.length?'warn':'ok')}</div>`:''}
+    ${story}
+    <div class="presentation-controls">
+      <button class="btn ghost" data-act="presentation-prev" ${step===0?'disabled':''}>← Anterior</button>
+      <div class="presentation-progress" aria-label="Progresso da apresentação">${progress}</div>
+      <button class="btn" data-act="presentation-next" ${step===PRESENTATION.length-1?'disabled':''}>Próximo →</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- Conferente ---------- */
+function incItem(a){const d=a.dest,fr=free(d);
+  const tg={previsto:['warn','A caminho'],chegou:['bad','Não coube'],aguardando:['warn','Coordenador avisado']}[a.st];
+  let h=`<li class="item"><div class="row"><div><b>${a.id}</b> · ${a.orig}<p class="mut small">${fmt(a.m3)} m³ · ${a.cat} · destino ${WN[d]} · chegada ${a.h}</p></div><span class="tag ${tg[0]}">${tg[1]}</span></div>`;
+  if(a.st==='previsto')h+=`<div class="acts"><button class="btn" data-act="arr" data-id="${a.id}">Produto chegou</button></div>`;
+  if(a.st==='chegou')h+=`<div class="alert bad"><div><p class="small">Não cabe: ${WN[d]} tem ${fmt(fr)} m³ livres e a carga tem ${fmt(a.m3)} m³.</p><div class="acts"><button class="btn" data-act="avisar" data-id="${a.id}">Avisar coordenador</button></div></div></div>`;
+  if(a.st==='aguardando')h+='<p class="small mut">Aguardando o coordenador escolher liberação parcial ou completa.</p>';
+  return h+'</li>';
+}
+const trfItem=t=>`<li class="item"><div class="row"><div><b>${t.prod}</b> · ${fmt(t.q)} un<p class="mut small">Central → ${WN[t.to]} · ${fmt(t.q*M3)} m³</p></div><span class="tag ${t.st==='transferido'?'ok':'bad'}">${t.st==='transferido'?'Transferido':'Sem espaço'}</span></div>${t.st==='transferido'?'':`<div class="acts"><button class="btn ghost" data-act="trf-retry" data-id="${t.id}">Verificar espaço de novo</button></div>`}</li>`;
+const stockItem=p=>`<li class="item"><div class="row"><b>${p.p}</b><span class="tag ok">Total ${fmt(p.A)} un</span></div><p class="mut small">${Object.keys(p.est).map(k=>`${WN[k]}: ${fmt(p.est[k][0])} un`).join(' · ')}</p></li>`;
+function confView(){
+  const inc=S.asn.filter(a=>['previsto','chegou','aguardando'].includes(a.st));
+  const opts=S.prods.filter(p=>p.est.central).map(p=>`<option value="${p.p}">${p.p} · Central: ${fmt(p.est.central[0])} un</option>`).join('');
+  return `<div class="device">
+  <div class="dev-top"><div><b>Conferente · Operador 04</b><p class="mut small">Chegadas e estoque atual</p></div><button class="btn ${S.offline?'warnb':'ghost'}" data-act="offline">${S.offline?'Offline · fila: '+S.queue:'Online'}</button></div>
+  <section class="card"><h2>Cargas a caminho</h2><ul class="list">${inc.map(incItem).join('')||'<li class="mut">Nenhuma carga a caminho.</li>'}</ul></section>
+  <section class="card"><h2>Espaço livre</h2><div class="calc">${['central','f1','f2'].map(k=>`<span>${WN[k]}: <b class="${cls(pct(S.wh[k]))}">${fmt(free(k))} m³</b></span>`).join('')}</div></section>
+  <section class="card"><h2>Pedir transferência do Central</h2>
+    <div class="form"><select id="tp" aria-label="Produto">${opts}</select><input id="tq" type="number" min="1" value="100" aria-label="Quantidade em unidades"><select id="td" aria-label="Galpão de destino"><option value="f1">Galpão Final 1</option><option value="f2">Galpão Final 2</option></select></div>
+    <p class="mut small">Cada unidade ocupa 0,1 m³. Se houver espaço livre no destino, a transferência sai na hora.</p>
+    <div class="acts"><button class="btn big" data-act="trf-new">Pedir transferência</button></div>
+    <ul class="list" style="margin-top:12px">${S.trf.slice(-4).reverse().map(trfItem).join('')||'<li class="mut small">Nenhum pedido ainda.</li>'}</ul>
+  </section>
+  <section class="card"><h2>Estoque atual</h2><ul class="list">${S.prods.map(stockItem).join('')}</ul></section>
+  <section class="card"><h2>Histórico</h2><ul class="hist">${S.hist.map(h=>`<li><span class="mut">${h.t}</span> ${h.m}</li>`).join('')}</ul></section>
+  </div>`;
+}
+
+/* ---------- Gestor comercial ---------- */
+function comView(){
+  const rows=S.prods.map((p,i)=>[p,i]).filter(([p])=>inU(p));
+  const trs=rows.map(([p,i])=>{const d=p.A/p.B,r=d/p.C,c=r>=.8?'bad':r>=.5?'warn':'ok',l=r>=.8?'Alto':r>=.5?'Atenção':'Saudável';
+    return `<tr><td><b>${p.p}</b><div class="mut small">${locs(p)}</div></td><td>${fmt(p.A)}</td><td title="Média dos últimos 3 meses. Mês -3: ${fmt(p.B*27)} · Mês -2: ${fmt(p.B*30)} · Mês -1: ${fmt(p.B*33)}">${fmt(p.B*30)}</td><td>${(d/30).toFixed(1).replace('.',',')}</td><td>${(p.C/30).toFixed(1).replace('.',',')}</td><td><span class="tag ${c}">${l} · ${Math.round(r*100)}%</span></td><td>${c==='ok'?'':`<div class="acts"><button class="btn" data-act="camp" data-id="${i}">Criar campanha de giro</button><button class="btn ghost" data-act="transf" data-id="${i}">Transferir para galpão de maior demanda</button></div>`}</td></tr>`}).join('');
+  const maxA=Math.max(...S.prods.map(p=>p.A));
+  const bars=rows.map(([p])=>{const ped=Math.round(p.B*10*(p.sz?1.35:1));return `<div class="item"><div class="small"><b>${p.p}</b> · estoque ${fmt(p.A)} · ponto de pedido ${fmt(ped)}${p.sz?' (sazonal, +35%)':''}</div><div class="bar"><i class="${p.A<ped?'bad':'ok'}" style="width:${p.A/maxA*100}%"></i><em style="left:${ped/maxA*100}%"></em></div></div>`}).join('');
+  return `
+  <section class="card" id="s-risk"><h2>Matriz de risco de vencimento</h2>
+    <p class="mut small">Média mensal = média dos últimos 3 meses (passe o mouse). Meses para escoar = estoque ÷ média mensal. Risco = meses para escoar ÷ meses até o vencimento. Acima de 80% é alto; de 50% a 80%, atenção.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Produto</th><th>Estoque (A)</th><th>Venda/mês (un.)</th><th>Meses p/ escoar</th><th>Meses p/ vencer (C)</th><th>Risco</th><th>Ações</th></tr></thead><tbody>${trs}</tbody></table></div></section>
+  ${curvaHTML()}
+  <section class="card"><h2>Reposição e sazonalidade</h2>
+    <div class="alert warn"><div><b>Sazonalidade</b><p class="small">Antibióticos e antitérmicos sobem no outono e no inverno. O ponto de pedido desses itens já considera +35%.</p></div></div>
+    <div class="legend"><span><i></i>Estoque atual</span><span><i class="mk"></i>Ponto de pedido (lead time 10 dias)</span><span class="tag warn">+35% sazonalidade de inverno</span></div>
+    ${bars}</section>`;
+}
+
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const inU=p=>S.unit==='all'||!!p.est[S.unit];
+const locs=p=>Object.keys(p.est).map(k=>WN[k]).join(' e ');
+function searchHTML(){
+  const t=norm(S.q.trim());
+  if(!t)return '<p class="mut small">Veja onde está cada produto e quanto há em cada galpão.</p>';
+  const hits=S.prods.filter(p=>norm(p.p).includes(t));
+  if(!hits.length)return `<p class="small">Nenhum produto encontrado para “${esc(S.q)}”.</p>`;
+  return hits.map(p=>`<div class="sres"><div class="row"><b>${p.p}</b><span class="tag ok">Total: ${fmt(p.A)} un</span></div>${['central','f1','f2'].map(k=>{const e=p.est[k];return `<div class="loc"><span>${WN[k]}</span><span class="mut">${e?e[1]:'sem endereço'}</span><b>${fmt(e?e[0]:0)} un</b></div>`}).join('')}</div>`).join('');
+}
+function searchBox(){return `<section class="card search"><label for="q"><b>Pesquisar medicamento ou produto</b></label><input id="q" type="search" placeholder="Ex.: dipirona, losartana, protetor" value="${esc(S.q)}" autocomplete="off"><div id="res">${searchHTML()}</div></section>`}
+function colMsgCard(m){
+  const parc=m.tipo==='parcial';
+  const clsA=parc?'warn':'ok';
+  const titulo=parc?`Pedido liberado PARCIAL · ${m.ped}`:`Pedido liberado TOTAL · ${m.ped}`;
+  const detalheQtd=parc
+    ?`Liberado para coleta: <b>${fmt(m.qty)} un.</b> (de ${fmt(m.pedQty)} un. pedidas — faltam ${fmt(m.pedQty-m.qty)} un.)`
+    :`Liberado integralmente: <b>${fmt(m.qty)} un.</b> (100% do pedido)`;
+  return `<div class="alert ${parc?'warn':''}" style="border-left-color:var(--${clsA});margin:8px 0">
+    <div style="width:100%">
+      <div class="row"><b>${titulo}</b><span class="tag ${clsA}">${parc?'PARCIAL · '+fmt(m.qty)+' un.':'TOTAL · '+fmt(m.qty)+' un.'}</span></div>
+      <p class="small">Produto: <b>${m.prod}</b> · ${detalheQtd}</p>
+      <p class="small">Local de retirada: <b>${WN[m.un]} · Endereço ${m.end}</b> <span class="mut">(${m.t})</span></p>
+    </div>
+  </div>`;
+}
+function colItem(c){const d=c.st==='coletado',e=S.prods.find(p=>p.p===c.prod).est[c.un],parc=c.tipo==='parcial';
+  return `<li class="item"><div class="row"><div><b>${c.prod}</b> · ${fmt(c.qty)} un <span class="tag ${parc?'warn':'ok'}">${parc?'Parcial ('+fmt(c.qty)+'/'+fmt(c.pedQty)+')':'Total'}</span><p class="mut small">${WN[c.un]} · endereço <b>${e[1]}</b> · ${c.ped}</p></div><span class="tag ${d?'ok':'warn'}">${d?'Coletado':'Pendente'}</span></div>${d?'':`<div class="acts"><button class="btn big" data-act="col-ok" data-id="${c.id}">Confirmar coleta de ${fmt(c.qty)} un</button></div>`}</li>`}
+function coletorView(){const cs=S.col.filter(c=>unitOK(c.un)),msgs=S.colMsgs.filter(m=>unitOK(m.un));
+  return `<div class="device">${searchBox()}
+  <div class="dev-top"><div><b>Coletor · Operador 07</b><p class="mut small">Coleta nos Galpões Finais</p></div><button class="btn ${S.offline?'warnb':'ghost'}" data-act="offline">${S.offline?'Offline · fila: '+S.queue:'Online'}</button></div>
+  <section class="card" id="s-col-msg"><div class="row"><h2>Pedidos liberados para coleta</h2><button class="btn ghost" data-act="sim-lib-col">Simular recebimento de pedido</button></div>
+    <p class="cap">Ao liberar um pedido com saldo disponível, o coletor recebe o local exato, a quantidade e se o atendimento é total ou parcial.</p>
+    ${msgs.length?msgs.slice(0,3).map(colMsgCard).join(''):'<p class="mut small">Nenhuma liberação recente neste galpão.</p>'}
+  </section>
+  ${fefoCard()}
+  <section class="card"><h2>Tarefas de coleta</h2><ul class="list">${cs.map(colItem).join('')||'<li class="mut">Nenhuma coleta pendente neste galpão.</li>'}</ul></section>
+  <section class="card"><h2>Histórico</h2><ul class="hist">${S.hist.map(h=>`<li><span class="mut">${h.t}</span> ${h.m}</li>`).join('')}</ul></section>
+  </div>`}
+function vencItem(l){const v=l.dias<0;
+  return `<li class="item"><div class="row"><div><b>${l.prod}</b> · ${fmt(l.qty)} un<p class="mut small">${WN[l.un]} · lote ${l.id} · ${v?'vencido há '+(-l.dias)+' dias':'vence em '+l.dias+' dias'}</p></div><span class="tag ${v?'bad':'warn'}">${v?'Vencido':'Atenção'}</span></div><div class="acts"><button class="btn" data-act="venc-quar" data-id="${l.id}">Mandar para quarentena</button><button class="btn ghost" data-act="venc-desc" data-id="${l.id}">Descartar lote</button></div></li>`}
+function vencSection(){const L=S.lotes.filter(l=>l.dias<=30&&unitOK(l.un));
+  return `<section class="card vx"><div class="row"><h2>Vencidos e próximos do vencimento</h2><span class="excl">Só coordenador</span></div><p class="cap">Lotes que já venceram ou vencem em até 30 dias. Retire antes de vender.</p><ul class="list">${L.map(vencItem).join('')||'<li class="mut small">Nenhum lote nessa situação.</li>'}</ul></section>`}
+const TOUR=[
+ {p:'coord',sel:'#s-asn',t:'1 · Recebimento e capacidade',x:'Abra a carga ASN-2026-1192, que não cabe no Final 1. Teste as opções: liberação parcial, completa ou cross-docking.'},
+ {p:'coord',sel:'#s-tr',t:'2 · Ocupação acima de 90%',x:'Na sugestão, marque ou desmarque itens e ajuste as caixas. O painel mostra o m³ e avisa se faltar espaço no Final 1.'},
+ {p:'col',sel:'#s-fefo',t:'3 · FEFO e confirmação',x:'Bipe primeiro o Lote B (mais novo) e veja o bloqueio. Depois bipe o Lote A, que é o correto, e libere a separação.'},
+ {p:'com',sel:'#s-risk',t:'4 · Risco em meses e curva ABC',x:'Veja a cobertura em meses (média dos últimos 3 meses). Dispare uma campanha e depois confira o plano semestral de prateleiras.'},
+ {p:'fin',sel:'#s-fin',t:'5 · Alçada do Financeiro',x:'Compare o custo em risco com a receita da promoção. Aprove a promoção ou autorize o descarte em 1 clique.'}
+];
+function tourHTML(){
+  if(S.tour<0)return '<div class="tourbar"><div class="row"><b>Primeira vez aqui?</b><button class="btn ghost" data-act="tour-open">Abrir roteiro guiado</button></div></div>';
+  return `<div class="tourbar"><div class="row"><button class="btn ghost" data-act="tour-prev">← Anterior</button><b>${TOUR[S.tour].t} · ${S.tour+1} de ${TOUR.length}</b><button class="btn" data-act="tour-next">Próximo →</button></div><div class="tsteps">${TOUR.map((x,i)=>`<button class="${i===S.tour?'on':''}" data-act="tour" data-id="${i}">${x.t}</button>`).join('')}</div><p class="small"><b>Teste agora:</b> ${TOUR[S.tour].x}</p><button class="btn ghost" data-act="tour-close">Fechar roteiro</button></div>`;
+}
+function filterHTML(){return S.unit==='all'?'':`<div class="fbanner"><span>Exibindo dados filtrados para: <b>${WN[S.unit]}</b></span><button class="btn ghost" data-act="unit-all">Ver toda a rede</button></div>`}
+function fefoCard(){const f=S.fefo;
+  return `<section class="card" id="s-fefo"><h2>Separação com FEFO · Amoxicilina 875mg</h2><p class="cap">Pegue sempre o lote que vence primeiro. O sistema bloqueia o outro.</p>
+  ${f.ok?'<p class="okbox">Lote A validado · FEFO correto</p><div class="acts"><button class="btn ghost" data-act="fefo-reset">Nova separação</button></div>':'<div class="acts"><button class="btn big" data-act="fefo-b">Bipar Lote B · vence em 14 meses</button><button class="btn big" data-act="fefo-a">Bipar Lote A · vence em 3 meses</button></div>'}
+  ${f.err&&!f.ok?`<div class="alarm"><b>BLOQUEIO FEFO</b><p>${f.err}</p></div>`:''}</section>`}
+const volOf=k=>S.prods.reduce((a,p)=>a+(p.est[k]?p.est[k][0]*M3:0),0);
+function initWh(){['central','f1','f2'].forEach(k=>Object.defineProperty(S.wh[k],'used',{get(){return volOf(k)+this.outros},set(v){this.outros=v-volOf(k)},configurable:true}))}
+function trSug(){const ex=Math.max(0,Math.ceil(S.wh.central.used-S.wh.central.cap*.85)),a1=Math.min(ex,free('f1')),a2=Math.min(ex-a1,free('f2'));return {ex,a1,a2}}
+const trTxt=()=>{const s=trSug();return `Sugestão: transferir ${fmt(s.ex)} m³ (${fmt(s.a1)} m³ para o Final 1 e ${fmt(s.a2)} m³ para o Final 2), na próxima janela sem recebimentos.`};
+const STAGES=[
+ {t:'Chegada da carga',h:'O caminhão chega e a equipe confere no papel.',s:'A ASN avisa antes, e o conferente registra a chegada no coletor.',p:'op'},
+ {t:'Conferência',h:'Contagem manual, sem comparar com a nota.',s:'Quantidade e lote são conferidos na leitura.',p:'op'},
+ {t:'Endereçamento',h:'O produto vai para o primeiro espaço livre.',s:'O sistema indica a prateleira pela curva ABC.',p:'op'},
+ {t:'Liberação do pedido',h:'Alguém libera cada pedido à mão, no fim do turno.',s:'Pedidos com crédito ok saem sozinhos, em ondas.',p:'coord'},
+ {t:'Separação (FEFO)',h:'O separador pega o lote que está na frente.',s:'O coletor aceita só o lote que vence primeiro.',p:'col'},
+ {t:'Coleta',h:'O coletor procura o produto em vários galpões.',s:'A tarefa mostra endereço e quantidade de cada item.',p:'col'},
+ {t:'Expedição',h:'A rota espera a conferência final.',s:'O pedido sai pronto para a rota do corte.',p:'coord'}
+];
+const BASE=[['Tempo para liberar um pedido','90 min','12 min'],['Pedidos pendentes no fim do turno','38','3'],['Espera média das cargas','6,5 h','1,2 h']];
+function baseHTML(){return `<section class="card"><div class="row"><h2>Ponto de partida</h2><span class="excl">Dados ilustrativos</span></div>
+<div class="tl">${STAGES.map((s,i)=>`<button class="tlstep" data-act="stage" data-id="${i}"><b>${i+1}. ${s.t}</b><span class="small"><em>Hoje (manual)</em>${s.h}</span><span class="small"><em>Com o SIGGE</em>${s.s}</span></button>`).join('')}</div>
+<div class="kpis" style="margin-top:14px">${BASE.map(([l,h,g])=>`<div class="kpi"><span class="mut small">${l}</span><span class="small">Hoje: <b class="bad">${h}</b></span><span class="small">Com o SIGGE: <b class="ok">${g}</b></span></div>`).join('')}</div>
+<p class="cap">Valores fictícios para ilustrar. Premissas: 0,1 m³ por unidade; ponto de pedido = 10 dias de venda; +35% de sazonalidade para antibióticos e antitérmicos. Outros itens não detalhados: 693 m³ no Central e 370 m³ no Final 2.</p></section>`}
+const CTX={fin:'Você é o Financeiro. Aqui você aprova promoções de giro e autoriza descartes, sempre com o impacto em R$.',op:'Você é o Conferente. Aqui você vê o que está chegando e o que já está em estoque, pede transferências e avisa o coordenador quando uma carga não cabe.',col:'Você é o Coletor. Aqui você separa e coleta os produtos dos galpões finais, sempre pelo lote que vence primeiro.',coord:'Você é o Coordenador. Aqui você acompanha os três galpões, decide as cargas que não couberam e monitora os vencidos.',com:'Você é o Gestor Comercial. Aqui você acompanha o risco de vencimento e dispara campanhas de giro.'};
+const GLOSS=[['ASN','aviso de chegada de carga, enviado antes do caminhão encostar na doca.'],['FEFO','o que vence primeiro sai primeiro.'],['Cross-docking','a carga passa pelo galpão sem ser guardada.'],['Onda','grupo de pedidos liberados juntos, por horário de corte e rota.'],['SLA','prazo para resolver uma exceção antes de escalonar à gerência.'],['Quarentena','lote parado para análise, fora da separação.'],['Ponto de pedido','quantidade que dispara uma nova compra, considerando o prazo do fornecedor.'],['m³','metro cúbico, medida do espaço ocupado.'],['Fila offline','bipagens salvas no coletor e enviadas quando a rede voltar.'],['A, B e C (matriz)','A = estoque atual, B = venda por dia, C = dias até o vencimento.']];
+function ctxHTML(){return `<div class="tourbar"><p class="small"><b>${CTX[S.profile]}</b></p><details><summary class="small">Entenda os termos</summary><ul class="gl">${GLOSS.map(([t,d])=>`<li><b>${t}:</b> ${d}</li>`).join('')}</ul></details></div>`}
+function resetDemo(){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,JSON.parse(JSON.stringify(S0)));try{localStorage.removeItem(KEY)}catch(e){}initWh();S.profile='coord';S.unit='all';S.presentation=true;S.presentationStep=0;S.tour=0}
+const KEY='sigge-proto-v1';
+const UPC={'Dipirona 500mg':20,'Amoxicilina 875mg':16,'Insulina Glargina':10,'Losartana 50mg':30,'Omeprazol 20mg':30,'Cetirizina 10mg':20,'Protetor Solar FPS 50':12};
+const m3f=v=>v.toFixed(1).replace('.',',');
+function sugLines(){let rem=trSug().ex;return S.prods.filter(p=>p.est.central&&p.est.central[0]>0).sort((x,y)=>y.est.central[0]-x.est.central[0]).map(p=>{const u=UPC[p.p],max=Math.floor(p.est.central[0]/u),base=rem>0?Math.min(max,Math.ceil(rem/(u*M3))):0;rem-=base*u*M3;const o=S.sugEd[p.p];return {p:p.p,upc:u,max,cx:o?Math.min(o.cx,max):base,on:o?o.on:base>0}})}
+function trPanel(){const L=sugLines(),ex=trSug().ex,sel=L.filter(l=>l.on&&l.cx>0),vol=sel.reduce((a,l)=>a+l.cx*l.upc*M3,0),fr=free('f1'),def=vol-fr;
+  return `<div class="alert warn" id="s-tr"><div style="width:100%"><b>Transferência programada sugerida</b><p class="small">O Central está em ${pct(S.wh.central)}%. Excesso a tirar: ${m3f(ex)} m³. Escolha o que vai para o Galpão Final 1.</p>
+  <ul class="list">${L.map(l=>`<li class="item"><div class="row"><label class="small"><input type="checkbox" data-act="sug-on" data-id="${l.p}" ${l.on?'checked':''}> <b>${l.p}</b></label><span class="small">${l.cx} cx (${l.cx*l.upc} un.) · ${m3f(l.cx*l.upc*M3)} m³</span></div><div class="acts"><button class="btn ghost" data-act="sug-cx" data-id="${l.p}|-1">−</button><span class="small">${l.cx} cx</span><button class="btn ghost" data-act="sug-cx" data-id="${l.p}|1" ${l.cx>=l.max?'disabled':''}>+</button><span class="mut small">máx. ${l.max} cx · ${l.upc} un./cx</span></div></li>`).join('')}</ul>
+  <div class="calc"><span>Volume selecionado <b>${m3f(vol)} m³</b></span><span>Livre no Final 1 <b>${m3f(fr)} m³</b></span><span>Livre depois <b class="${def>0?'bad':'ok'}">${m3f(fr-vol)} m³</b></span></div>
+  ${def>0?`<div class="alarm"><b>Sem espaço no Final 1</b><p>Necessário: ${m3f(vol)} m³ · Livre: ${m3f(fr)} m³ · Déficit: ${m3f(def)} m³</p></div><div class="acts"><button class="btn ghost" data-act="sug-fit">Enviar só o que couber</button><button class="btn ghost" data-act="sug-none">Manter tudo no Central</button></div>`:''}
+  <div class="acts"><button class="btn" data-act="tr-ok" ${vol>0&&def<=0?'':'disabled'}>Confirmar transferência de ${m3f(vol)} m³</button></div></div></div>`}
+const CUSTO={'Dipirona 500mg':1.8,'Amoxicilina 875mg':3.9,'Insulina Glargina':48,'Losartana 50mg':0.9,'Omeprazol 20mg':0.7,'Cetirizina 10mg':0.6,'Protetor Solar FPS 50':14};
+const brl=v=>'R$ '+fmt(v);
+function finCard(f){const p=S.prods.find(z=>z.p===f.prod),c=CUSTO[f.prod]||1;
+  if(f.tipo==='promo'){
+    const m=p.B*30;
+    const mesEscoar=(p.A/m);
+    const mesVenc=(p.C/30);
+    const rat=Math.min(1,mesEscoar/mesVenc);
+    const pctRisco=Math.round((mesEscoar/mesVenc)*100);
+    const sobraSemPromo=Math.max(0,Math.round(p.A-(m*mesVenc)));
+    const risco=sobraSemPromo>0?sobraSemPromo*c:p.A*c*rat;
+    const vend=Math.min(p.A,m*1.5*mesVenc);
+    const rec=vend*c*2.2*.8;
+    const motivo=f.motivo||(mesEscoar>=mesVenc
+      ?`No ritmo atual (${fmt(m)} un./mês), o estoque leva ${mesEscoar.toFixed(1).replace('.',',')} meses para escoar, mas vence em ${mesVenc.toFixed(1).replace('.',',')} meses — sobrarão ${fmt(sobraSemPromo)} un. vencidas sem promoção.`
+      :`Escoamento em ${mesEscoar.toFixed(1).replace('.',',')} meses consome ${pctRisco}% da validade restante (${mesVenc.toFixed(1).replace('.',',')} meses). Promoção antecipa a saída antes da faixa crítica.`);
+    return `<li class="item">
+      <div class="row"><div><b>Promoção de giro · ${f.prod}</b><p class="mut small">Proposta do Comercial · ${WN[f.un]}</p></div><span class="tag ${pctRisco>=80?'bad':'warn'}">Risco ${pctRisco}%</span></div>
+      <div class="alert warn" style="margin:8px 0"><div><b>Motivo da campanha (Validade × Escoamento)</b><p class="small">${motivo}</p></div></div>
+      <div class="calc">
+        <span>Estoque atual <b>${fmt(p.A)} un.</b></span>
+        <span>Giro médio (3m) <b>${fmt(m)} un./mês</b></span>
+        <span>Tempo p/ escoar <b class="bad">${mesEscoar.toFixed(1).replace('.',',')} meses</b></span>
+        <span>Validade restante <b class="warn">${mesVenc.toFixed(1).replace('.',',')} meses (${p.C} dias)</b></span>
+      </div>
+      <div class="calc"><span>Custo em risco <b class="bad">${brl(risco)}</b></span><span>Receita com 20% desc. <b class="ok">${brl(rec)}</b></span><span>Perda evitada <b class="ok">${brl(risco)}</b></span></div>
+      <div class="acts"><button class="btn" data-act="fin-ok" data-id="${f.id}">Aprovar promoção</button><button class="btn ghost" data-act="fin-no" data-id="${f.id}">Manter preço</button></div>
+    </li>`}
+  return `<li class="item"><div class="row"><div><b>Baixa por vencimento · ${f.prod}</b><p class="mut small">Lote ${f.lote} · ${WN[f.un]} · ${fmt(f.qty)} un.</p></div><span class="tag bad">Pendente</span></div><div class="calc"><span>Prejuízo contábil <b class="bad">${brl(f.qty*c)}</b></span><span>Descarte sanitário <b>obrigatório</b></span></div><div class="acts"><button class="btn" data-act="fin-desc" data-id="${f.id}">Autorizar descarte</button><button class="btn ghost" data-act="fin-no" data-id="${f.id}">Recusar</button></div></li>`}
+function finView(){return `<div class="device"><section class="card" id="s-fin"><h2>Fila de aprovação</h2><p class="cap">O Comercial propõe e o Financeiro decide. Nada muda no estoque antes da sua aprovação.</p><ul class="list">${S.fin.map(finCard).join('')||'<li class="mut small">Nenhuma pendência no momento.</li>'}</ul></section></div>`}
+const OURO=ad=>parseInt(ad.split('-')[1],10)<=12;
+function curva(){const L=S.prods.map(p=>({p,m:p.B*30})).sort((a,b)=>b.m-a.m),tot=L.reduce((a,x)=>a+x.m,0);let c=0;return L.map(x=>{const k=c/tot*100;c+=x.m;x.k=k<70?'A':k<90?'B':'C';return x})}
+function curvaPlan(){const L=curva(),a=L.find(x=>x.k==='A'&&x.p.est.central&&!OURO(x.p.est.central[1])),c=[...L].reverse().find(x=>x.k==='C'&&x.p.est.central&&OURO(x.p.est.central[1]));return a&&c?{a:a.p,c:c.p}:null}
+function curvaHTML(){const d=new Date(),ref=new Date(d.getFullYear(),d.getMonth()>=6?6:0,1),nx=new Date(ref.getFullYear(),ref.getMonth()+6,1),dec=((d-ref)/(30.44*864e5)).toFixed(1).replace('.',','),pl=curvaPlan(),ZN={A:'Zona ouro, perto da expedição',B:'Zona intermediária',C:'Posições altas ou fundos'};
+  return `<section class="card" id="s-curva"><h2>Curva ABC e reorganização semestral</h2><p class="cap">Classe pelo giro mensal: A até 70% das saídas, B até 90%, C o restante. Reorganização em janeiro e julho.</p>
+  <div class="calc"><span>Última: <b>${ref.toLocaleDateString('pt-BR')}</b></span><span>Próxima: <b>${nx.toLocaleDateString('pt-BR')}</b></span><span>Decorridos: <b>${dec} de 6 meses</b></span></div>
+  <ul class="list">${curva().map(x=>`<li class="item"><div class="row"><div><b>${x.p.p}</b><p class="mut small">${fmt(x.m)} un./mês · ${ZN[x.k]} · ${x.p.est.central?'Central '+x.p.est.central[1]:'Final '+(x.p.est.f1?'1':'2')}</p></div><span class="tag ${x.k==='A'?'ok':x.k==='B'?'warn':'bad'}">Classe ${x.k}</span></div></li>`).join('')}</ul>
+  ${pl?`<div class="alert warn"><div><b>Plano sugerido</b><p class="small">Mover ${pl.a.p} de ${pl.a.est.central[1]} para ${pl.c.est.central[1]} (zona ouro), e trazer ${pl.c.p} para ${pl.a.est.central[1]}.</p></div><div class="acts"><button class="btn" data-act="cur-ok">Aprovar plano de reorganização</button></div></div>`:'<p class="small mut">Nenhuma troca necessária neste ciclo.</p>'}</section>`}
+function render(){
+  $('#profiles').innerHTML=PROF.map(([k,l])=>`<button data-act="prof" data-id="${k}" aria-pressed="${S.profile===k}">${l}${k==='fin'&&S.fin.length?' ('+S.fin.length+')':''}</button>`).join('');
+  $('#unit').value=S.unit;
+  document.body.classList.toggle('presentation-mode',S.presentation);
+  $('#presentation-toggle').textContent=S.presentation?'Acessar sistema completo':'Modo apresentação';
+  $('#presentation-toggle').setAttribute('aria-pressed',String(S.presentation));
+  $('#app').innerHTML=S.presentation?presentationView():S.profile==='op'?confView():S.profile==='col'?coletorView():S.profile==='com'?comView():S.profile==='fin'?finView():coordView();
+  $('#tour').innerHTML=S.presentation?'':ctxHTML()+tourHTML()+filterHTML();
+  document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+  if(S.tour>=0){const el=document.querySelector(TOUR[S.tour].sel);if(el){el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),2800);if(S.go){el.scrollIntoView({behavior:'smooth',block:'center'});S.go=false}}}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+
+/* ---------- Ações ---------- */
+function act(a,id){
+  const W=S.wh,A=S.asn.find(z=>z.id===id),P=S.ped.find(z=>z.id===id),Q=S.quar.find(z=>z.id===id),I=+id;
+  switch(a){
+    case'presentation-toggle':S.presentation=!S.presentation;if(S.presentation)S.presentationStep=Math.max(0,S.presentationStep);break;
+    case'presentation-step':S.presentation=true;S.presentationStep=Math.max(0,Math.min(PRESENTATION.length-1,+id));break;
+    case'presentation-prev':S.presentation=true;S.presentationStep=Math.max(0,S.presentationStep-1);break;
+    case'presentation-next':S.presentation=true;S.presentationStep=Math.min(PRESENTATION.length-1,S.presentationStep+1);break;
+    case'presentation-cap':{const a=S.asn.find(z=>z.id==='ASN-2026-1192');if(a)a.st='completa';T('Recomendação aplicada','Carga parcial recebida com excedente protegido no Estoque Base.','ok');S.presentationStep=4;break}
+    case'presentation-venc':{S.profile='coord';T('Riscos encaminhados','Lotes próximos do vencimento foram enviados para decisão comercial.','warn');S.presentationStep=4;break}
+    case'presentation-col':act('sim-coleta','');S.presentation=true;S.presentationStep=4;break;
+    case'prof':S.profile=id;break;
+    case'offline':S.offline=!S.offline;
+      if(S.offline)T('Ponto cego Wi-Fi','Bipagens seguem na fila local e sincronizam ao reconectar.','warn');
+      else if(S.queue){T('Sincronizado com o SIGGE',`${S.queue} bipagem(ns) da fila local enviadas.`);S.queue=0}
+      break;
+    case'sim-cap':{const f=free('f1'),m=f+60;S.asn.unshift({id:'ASN-2026-'+(1200+S.asn.length),orig:'Lab Ômega Farma',m3:m,cat:'Medicamentos',dest:'f1',h:now(),st:'aguardando'});S.profile='coord';S.unit='all';T('Conferente avisou: carga não cabe',`Chegada de ${fmt(m)} m³ com ${fmt(f)} m³ livres no Galpão Final 1. Escolha como tratar.`,'warn');break}
+    case'sim-trf':{S.profile='op';S.wh.f1.used+=free('f1')-150;const p=S.prods.find(z=>z.p==='Omeprazol 20mg'),t={id:'TRF-'+(900+S.trf.length),prod:p.p,q:p.est.central[0],to:'f1',st:'pendente'};S.trf.push(t);execTrf(t);break}
+    case'sim-occ':W.central.used+=120;S.profile='coord';S.unit='all';T('Galpão Central em '+pct(W.central)+'%','Acima de 90%, o SIGGE sugere uma janela de transferência para os Galpões Finais.','warn');break;
+    case'tr-ok':{const L=sugLines().filter(l=>l.on&&l.cx>0),vol=L.reduce((a,l)=>a+l.cx*l.upc*M3,0);if(vol>free('f1')){T('Sem espaço','O volume passa do espaço livre do Final 1.','bad');break}L.forEach(l=>{const p=S.prods.find(z=>z.p===l.p),q=l.cx*l.upc;p.est.central[0]-=q;if(p.est.f1)p.est.f1[0]+=q;else p.est.f1=[q,ENDR.f1]});S.sugEd={};log(`Transferência confirmada para o Final 1: ${L.map(l=>l.cx+' cx de '+l.p).join(', ')} (${m3f(vol)} m³)`);T('Transferência confirmada',`${m3f(vol)} m³ saíram do Central para o Final 1. Estoque e ocupação atualizados.`);break}
+    case'asn-parc':{const acc=free(A.dest);W[A.dest].used+=acc;A.m3-=acc;A.st='parcial';T('Recebimento parcial',`${fmt(acc)} m³ aceitos em ${WN[A.dest]}. ${A.m3} m³ ficam pendentes.`);break}
+    case'asn-comp':{const fr=free(A.dest),exc=A.m3-fr;if(free('central')<exc){T('Central sem espaço',`O excedente de ${fmt(exc)} m³ não cabe no Galpão Central.`,'bad');break}W[A.dest].used+=fr;W.central.used+=exc;A.st='completa';T('Liberação completa',`${fmt(fr)} m³ entraram em ${WN[A.dest]} e ${fmt(exc)} m³ ficaram no Galpão Central para transferência.`,pct(W.central)>=90?'warn':'ok');break}
+    case'asn-cd':A.st='cross-docking';T('Cross-docking ativado','A carga segue direto para expedição, sem ocupar prateleira. O item em ruptura crítica é atendido primeiro.');break;
+    case'arr':{const a=S.asn.find(z=>z.id===id),fr=free(a.dest);if(a.m3<=fr){W[a.dest].used+=a.m3;a.st='recebido';log(`${a.id} recebida e liberada para ${WN[a.dest]}`);T('Cabe no galpão',`Sistema liberou a carga para armazenagem em ${WN[a.dest]}.`)}else{a.st='chegou';T('Não cabe',`Livre em ${WN[a.dest]}: ${fmt(fr)} m³. Avise o coordenador.`,'warn')}break}
+    case'ped-lib':{
+      P.st='manual';
+      const prodNome=P.un==='f2'?'Protetor Solar FPS 50':P.un==='central'?'Insulina Glargina':'Amoxicilina 875mg';
+      const pedQtd=P.un==='central'?150:40;
+      const pObj=S.prods.find(z=>z.p===prodNome),estInfo=pObj.est[P.un],disp=estInfo?estInfo[0]:0,endr=estInfo?estInfo[1]:'A-01-01';
+      if(disp>0){
+        const qtdLib=Math.min(disp,pedQtd),tipo=qtdLib<pedQtd?'parcial':'total';
+        S.col.unshift({id:'COL-'+(1000+S.col.length),prod:prodNome,qty:qtdLib,pedQty:pedQtd,tipo,ped:P.id,un:P.un,st:'pendente'});
+        S.colMsgs.unshift({id:'MSG-'+(10+S.colMsgs.length),ped:P.id,prod:prodNome,un:P.un,end:endr,tipo,qty:qtdLib,pedQty:pedQtd,t:now(),novo:true});
+        log(`Pedido ${P.id} enviado ao Coletor (${tipo.toUpperCase()}: ${fmt(qtdLib)} un. em ${WN[P.un]} ${endr})`);
+        T('Pedido liberado ao Coletor',`${P.id} (${tipo.toUpperCase()}): ${fmt(qtdLib)} un. de ${prodNome} no endereço ${endr}.`);
+      }else{
+        T('Pedido liberado sem saldo',`${P.id} liberado, mas sem saldo físico em ${WN[P.un]}.`,'warn');
+      }
+      break;
+    }
+    case'ped-keep':T('Pedido mantido retido',`${id} será reavaliado no próximo corte.`,'warn');break;
+    case'q-lib':S.quar=S.quar.filter(z=>z!==Q);T('Lote liberado','Conferência concluída. O lote volta para separação.');break;
+    case'q-dev':S.quar=S.quar.filter(z=>z!==Q);T('Devolvido ao fornecedor',`Nota de devolução criada para ${Q.p}.`,'warn');break;
+    case'q-desc':S.quar=S.quar.filter(z=>z!==Q);log(`Baixa por descarte: ${Q.p} (${Q.id})`);T('Lote descartado',`Baixa registrada com o motivo: ${Q.m.toLowerCase()}.`,'bad');break;
+    case'avisar':{const a=S.asn.find(z=>z.id===id);a.st='aguardando';log(`Coordenador avisado: ${a.id} não coube em ${WN[a.dest]}`);T('Coordenador avisado',`${a.id} aguarda liberação parcial ou completa.`);break}
+    case'trf-new':{const p=S.prods.find(z=>z.p===$('#tp').value),q=+$('#tq').value,d=$('#td').value;if(!(q>0)){T('Quantidade inválida','Informe uma quantidade maior que zero.','bad');break}if(q>p.est.central[0]){T('Central sem estoque',`Há ${fmt(p.est.central[0])} un de ${p.p} no Central.`,'bad');break}const t={id:'TRF-'+(900+S.trf.length),prod:p.p,q:q,to:d,st:'pendente'};S.trf.push(t);execTrf(t);break}
+    case'trf-retry':execTrf(S.trf.find(z=>z.id===id));break;
+    case'sim-venc':{const p=S.prods.find(z=>z.p==='Amoxicilina 875mg');S.lotes.push({id:'LT-'+(64000+S.lotes.length),prod:p.p,un:'f1',qty:80,dias:7});S.profile='coord';S.unit='all';T('Lote vencendo em 7 dias','Apareceu no monitoramento de vencidos, que só o coordenador acessa.','warn');break}
+    case'sim-cred':{S.ped.unshift({id:'PED-'+(4490+S.ped.length),cli:'Farmácia Central Norte',un:'f1',cut:'11:45',rota:'Rota 2',st:'retido'});S.profile='coord';S.unit='all';T('Pedido retido','Crédito do cliente excedido. Só o coordenador libera.','warn');break}
+    case'sim-coleta':{
+      const pObj=S.prods.find(z=>z.p==='Losartana 50mg'),disp=pObj.est.f1[0],endr=pObj.est.f1[1],pedQtd=2600,qtdLib=Math.min(disp,pedQtd),tipo=qtdLib<pedQtd?'parcial':'total';
+      const pedId='PED-'+(4490+S.ped.length);
+      S.col.unshift({id:'COL-'+(1000+S.col.length),prod:'Losartana 50mg',qty:qtdLib,pedQty:pedQtd,tipo,ped:pedId,un:'f1',st:'pendente'});
+      S.colMsgs.unshift({id:'MSG-'+(10+S.colMsgs.length),ped:pedId,prod:'Losartana 50mg',un:'f1',end:endr,tipo,qty:qtdLib,pedQty:pedQtd,t:now(),novo:true});
+      S.profile='col';S.unit='all';
+      T(`Liberação ${tipo.toUpperCase()} recebida no Coletor`,`${pedId}: ${fmt(qtdLib)} de ${fmt(pedQtd)} un. em ${WN.f1} (${endr}).`,tipo==='parcial'?'warn':'ok');
+      break;
+    }
+    case'sim-lib-col':{
+      const useParcial=S.colMsgs.length%2===1;
+      const prodNome=useParcial?'Amoxicilina 875mg':'Dipirona 500mg';
+      const pObj=S.prods.find(z=>z.p===prodNome),disp=pObj.est.f1[0],endr=pObj.est.f1[1];
+      const pedQtd=useParcial?disp+120:45;
+      const qtdLib=Math.min(disp,pedQtd),tipo=qtdLib<pedQtd?'parcial':'total';
+      const pedId='PED-'+(4500+S.colMsgs.length);
+      S.col.unshift({id:'COL-'+(1000+S.col.length),prod:prodNome,qty:qtdLib,pedQty:pedQtd,tipo,ped:pedId,un:'f1',st:'pendente'});
+      S.colMsgs.unshift({id:'MSG-'+(10+S.colMsgs.length),ped:pedId,prod:prodNome,un:'f1',end:endr,tipo,qty:qtdLib,pedQty:pedQtd,t:now(),novo:true});
+      S.profile='col';
+      T(`Novo pedido liberado (${tipo.toUpperCase()})`,`${prodNome}: ${fmt(qtdLib)} un.${tipo==='parcial'?' de '+fmt(pedQtd)+' un.':''} · Endereço ${endr}.`,tipo==='parcial'?'warn':'ok');
+      break;
+    }
+    case'sim-offline':{S.offline=true;log('Coleta de Losartana 50mg salva na fila local');log('Coleta de Dipirona 500mg salva na fila local');S.profile='col';S.unit='all';T('Sem Wi-Fi','Bipagens ficam na fila local e sincronizam ao voltar online.','warn');break}
+    case'venc-quar':{const l=S.lotes.find(z=>z.id===id);S.lotes=S.lotes.filter(z=>z!==l);S.quar.push({id:l.id,p:l.prod,m:l.dias<0?'Vencido':'Vence em '+l.dias+' dias',un:l.un,sla:2880});T('Lote em quarentena',`${l.id} saiu da prateleira. Prazo de análise: 48h.`,'warn');break}
+    case'venc-desc':{const l=S.lotes.find(z=>z.id===id);S.lotes=S.lotes.filter(z=>z!==l);S.fin.push({id:'FIN-'+(Date.now()%100000),tipo:'descarte',prod:l.prod,un:l.un,qty:l.qty,lote:l.id,st:'pendente'});T('Baixa enviada ao Financeiro',l.id+' aguarda autorização. O estoque só muda após a aprovação.','warn');break}
+    case'tour':{const i=+id;S.tour=i;S.profile=TOUR[i].p;S.unit='all';S.go=true;if(i===0){const a=S.asn.find(z=>z.id==='ASN-2026-1192');if(a&&(a.st==='previsto'||a.st==='chegou'))a.st='aguardando'}if(i===1&&pct(S.wh.central)<90)act('sim-occ');if(i===2)S.fefo={ok:false,err:null};if(i===4&&!S.fin.length)S.fin.push({id:'FIN-'+(Date.now()%100000),tipo:'promo',prod:'Insulina Glargina',un:'central',st:'pendente'});break}
+    case'tour-open':act('tour','0');break;
+    case'tour-close':S.tour=-1;break;
+    case'reset':resetDemo();T('Dados reiniciados','Estado inicial restaurado.');break;
+    case'clock':S.paused=!S.paused;break;
+    case'unit-all':S.unit='all';break;
+    case'fefo-b':S.fefo.ok=false;S.fefo.err='Existe lote com vencimento mais próximo (Lote A, 3 meses). Colete o Lote A primeiro.';T('Bloqueio FEFO','Coleta impedida: o SIGGE exige o lote mais próximo do vencimento.','bad');break;
+    case'fefo-a':S.fefo={ok:true,err:null};log('Amoxicilina 875mg: Lote A (3 meses) validado pelo FEFO');T('FEFO validado','Lote correto coletado. Pode seguir para o próximo item.');break;
+    case'fefo-reset':S.fefo={ok:false,err:null};break;
+    case'tour-prev':act('tour',String(Math.max(0,S.tour-1)));break;
+    case'tour-next':act('tour',String(Math.min(TOUR.length-1,S.tour+1)));break;
+    case'stage':S.profile=STAGES[+id].p;break;
+    case'sug-on':{const l=sugLines().find(z=>z.p===id);S.sugEd[id]={on:!l.on,cx:!l.on&&l.cx===0?1:l.cx};break}
+    case'sug-cx':{const [nm,d]=id.split('|'),l=sugLines().find(z=>z.p===nm),n=Math.max(0,Math.min(l.max,l.cx+ +d));S.sugEd[nm]={on:n>0,cx:n};break}
+    case'sug-fit':{const L=sugLines(),fr=free('f1');let vol=L.reduce((a,l)=>a+(l.on?l.cx*l.upc*M3:0),0);for(let i=L.length-1;i>=0&&vol>fr;i--){const l=L[i];while(l.on&&l.cx>0&&vol>fr){l.cx--;vol-=l.upc*M3}if(l.cx===0)l.on=false}L.forEach(l=>S.sugEd[l.p]={on:l.on,cx:l.cx});T('Ajustado ao espaço livre',`Seleção reduzida para caber nos ${m3f(fr)} m³ livres do Final 1.`,'warn');break}
+    case'sug-none':sugLines().forEach(l=>S.sugEd[l.p]={on:false,cx:0});T('Excedente mantido no Central','Nenhuma caixa será transferida agora.','warn');break;
+    case'fin-ok':{const f=S.fin.find(z=>z.id===id),p=S.prods.find(z=>z.p===f.prod);p.B=+(p.B*1.5).toFixed(1);S.fin=S.fin.filter(z=>z!==f);log('Promoção aprovada: '+f.prod);T('Promoção aprovada','Demanda estimada +50%. A matriz de risco foi recalculada.');break}
+    case'fin-no':{const f=S.fin.find(z=>z.id===id);S.fin=S.fin.filter(z=>z!==f);log('Proposta recusada: '+f.prod);T('Comercial notificado','Preço mantido. A decisão ficou registrada no histórico.','warn');break}
+    case'fin-desc':{const f=S.fin.find(z=>z.id===id),p=S.prods.find(z=>z.p===f.prod),e=p.est[f.un],q=Math.min(f.qty,e[0]);e[0]-=q;p.A-=q;S.fin=S.fin.filter(z=>z!==f);log('Baixa autorizada: '+fmt(q)+' un de '+f.prod+' ('+f.lote+')');T('Descarte autorizado','Baixa de '+fmt(q)+' un no estoque físico. Perda registrada.','bad');break}
+    case'cur-ok':{const pl=curvaPlan();if(pl){const x=pl.a.est.central,y=pl.c.est.central,t0=x[1];x[1]=y[1];y[1]=t0;log('Reorganização: '+pl.a.p+' e '+pl.c.p+' trocaram de endereço');T('Plano aplicado','Endereços atualizados. A busca e as tarefas do Coletor já usam os novos locais.')}break}
+    case'camp':{
+      const p=S.prods[I],m=p.B*30,mesEsc=(p.A/m),mesVenc=(p.C/30),sobra=Math.max(0,Math.round(p.A-(m*mesVenc)));
+      const motivo=mesEsc>=mesVenc
+        ?`Estoque de ${fmt(p.A)} un. precisa de ${mesEsc.toFixed(1).replace('.',',')} meses para escoar (média de ${fmt(m)} un./mês), ultrapassando a validade de ${mesVenc.toFixed(1).replace('.',',')} meses. Sem ação, ${fmt(sobra)} un. vão vencer.`
+        :`Cobertura de ${mesEsc.toFixed(1).replace('.',',')} meses frente à validade de ${mesVenc.toFixed(1).replace('.',',')} meses (${Math.round((mesEsc/mesVenc)*100)}% do prazo). Campanha acelera o giro antes do vencimento.`;
+      S.fin.push({id:'FIN-'+(Date.now()%100000),tipo:'promo',prod:p.p,un:Object.keys(p.est)[0],motivo,st:'pendente'});
+      T('Proposta enviada ao Financeiro',`${p.p}: justificativa de validade (${mesVenc.toFixed(1).replace('.',',')}m) × escoamento (${mesEsc.toFixed(1).replace('.',',')}m) anexada.`,'warn');
+      break;
+    }
+    case'transf':{const p=S.prods[I];p.B=+(p.B*1.2).toFixed(1);T('Transferência para o galpão de maior demanda',`${p.p}: giro estimado +20%. Risco recalculado.`);break}
+    case'col-ok':{const c=S.col.find(z=>z.id===id),p=S.prods.find(z=>z.p===c.prod),e=p.est[c.un];if(e[0]<c.qty){T('Estoque insuficiente',`${c.prod} tem ${fmt(e[0])} un em ${WN[c.un]}. A tarefa pede ${c.qty} un.`,'bad');break}e[0]-=c.qty;p.A-=c.qty;c.st='coletado';log(`${c.qty} un de ${c.prod} coletadas em ${WN[c.un]} · ${c.ped}`);T('Coleta confirmada',`${c.qty} un de ${c.prod} saíram de ${e[1]}. Estoque atualizado.`);break}
+  }
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  if(t.closest('.simlist'))t.closest('details').open=false;
+  act(t.dataset.act,t.dataset.id);
+  render();
+});
+document.addEventListener('change',e=>{if(e.target.id==='unit'){S.unit=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#res').innerHTML=searchHTML()}});
+
+/* Relógio de SLA: 1 segundo = 1 minuto simulado */
+setInterval(()=>{
+  S.quar.forEach(q=>{
+    if(S.paused||q.sla<=0)return;
+    q.sla--;
+    const el=document.querySelector(`[data-sla="${q.id}"]`);
+    if(el){el.textContent=SLA(q.sla);el.className='tag '+(q.sla<360?'bad':q.sla<1440?'warn':'ok')}
+    if(q.sla===359){T('Escalonado à gerência',`${q.id} (${q.p}) tem menos de 6h para estourar o prazo.`,'bad');if(S.profile==='coord')render()}
+  });
+},1000);
+
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)Object.assign(S,d)}catch(e){}
+initWh();
+render();
+T('Demonstração pronta','Dados fictícios. Troque de perfil no topo ou use a simulação rápida.');
+</script>
+</body>
+</html>
